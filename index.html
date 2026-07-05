@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Excel Viewer — Mallikarjun Edition</title>
+  <meta name="title" content="Excel Viewer — Mallikarjun Edition" />
+  <meta name="description"
+    content="A fast, lightweight Excel Viewer built by Mallikarjun. View Excel files instantly in your browser — no installation needed." />
+
+  <!-- Keywords -->
+  <meta name="keywords"
+    content="Excel Viewer, Online Excel Reader, XLSX Viewer, SheetJS Viewer, Mallikarjun, Web Excel App, Excel Online" />
+
+  <!-- Author -->
+  <meta name="author" content="Mallikarjun" />
+
+  <!-- Social Meta -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://excel-file-viewer.netlify.app/" />
+  <meta property="og:title" content="Excel Viewer — Mallikarjun Edition" />
+  <meta property="og:description"
+    content="View Excel files instantly in your browser. Fast, clean, and built using SheetJS." />
+  <meta property="og:image" content="https://excel-file-viewer.netlify.app/preview.png" />
+  <meta property="twitter:card" content="summary_large_image" />
+  <meta property="twitter:url" content="https://excel-file-viewer.netlify.app/" />
+  <meta property="twitter:title" content="Excel Viewer — Mallikarjun Edition" />
+  <meta property="twitter:description" content="A fast, lightweight Excel Viewer built by Mallikarjun." />
+  <meta property="twitter:image" content="https://excel-file-viewer.netlify.app/preview.png" />
+
+  <link rel="icon" type="image/png" href="favicon.png" />
+
+  <!-- SheetJS -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 100%);
+      color: #e8e8e8;
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 30px 20px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #00d4aa 0%, #00e676 50%, #7fff00 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-size: 2.5rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    #dropzone {
+      width: 100%;
+      padding: 60px 40px;
+      border: 2px dashed rgba(0, 230, 118, 0.4);
+      border-radius: 16px;
+      text-align: center;
+      font-size: 1.2rem;
+      color: #aaa;
+      transition: all 0.3s ease;
+      margin-bottom: 30px;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(10px);
+    }
+
+    #dropzone:hover {
+      background: rgba(0, 230, 118, 0.08);
+      border-color: #00e676;
+      cursor: pointer;
+      transform: translateY(-2px);
+    }
+
+    #sheetTabs {
+      margin: 30px 0;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+
+    .tab {
+      padding: 10px 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 0.95rem;
+      border: 1px solid transparent;
+    }
+
+    .tab.active {
+      background: linear-gradient(135deg, #00e676 0%, #00d4aa 100%);
+      color: #000;
+      font-weight: 600;
+    }
+
+    #tableWrapper {
+      margin-top: 20px;
+      overflow: auto;
+      max-height: calc(100vh - 200px);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      backdrop-filter: blur(10px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    th {
+      padding: 14px 16px;
+      background: rgba(0, 230, 118, 0.15);
+      border: 1px solid rgba(0, 230, 118, 0.2);
+      color: #00e676;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    #output table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1000 !important;
+    }
+
+    td {
+      padding: 12px 16px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #e8e8e8;
+      white-space: nowrap;
+    }
+
+    tr:hover td {
+      background: rgba(0, 230, 118, 0.05);
+    }
+
+    .loader {
+      display: none;
+      margin: 40px auto;
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(0, 230, 118, 0.2);
+      border-top-color: #00e676;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    .social-bar {
+      display: flex;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .social-bar img {
+      width: 32px;
+      height: 32px;
+      opacity: 0.75;
+      transition: 0.3s ease;
+      cursor: pointer;
+    }
+
+    .social-bar img:hover {
+      opacity: 1;
+      transform: scale(1.15);
+      filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.4));
+    }
+
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #111;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #00ff88, #00e676);
+      border-radius: 10px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #00e676, #00ff88);
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #00e676 #111;
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1>Excel Viewer</h1>
+
+  <input type="file" id="filePicker"
+  accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
+  style="display:none">
+
+
+    <div id="dropzone">📊 Click to Browse or Drag & Drop Your Excel File</div>
+
+    <div id="sheetTabs"></div>
+
+    <div style="margin: 20px 0; display: flex; gap: 12px;"> <button id="downloadCSV"
+        style="padding: 10px 18px; background:#00e676; border:none; border-radius:8px; cursor:pointer; font-weight:600;">
+        ⬇ Download CSV </button> <button id="downloadJSON"
+        style="padding: 10px 18px; background:#4fa3ff; border:none; border-radius:8px; cursor:pointer; font-weight:600;">
+        ⬇ Download JSON </button> </div>
+    <!-- ⭐ ADDED SEARCH BAR -->
+    <div style="margin: 20px 0;">
+      <input id="searchBox" type="text" placeholder="🔍 Search in table..."
+        style="width: 300px; padding: 10px; border-radius: 8px; border: 1px solid #00e676; background:#111; color:white;">
+      <span id="resultCount" style="margin-left: 15px; font-weight: bold; color:#00e676;"></span>
+    </div>
+    <!-- ⭐ END -->
+
+    <div class="loader"></div>
+
+    <div id="tableWrapper">
+      <div id="output"></div>
+    </div>
+
+
+    <footer style="margin-top:10px !important">
+      © <span id="year"></span> — Built By
+      <a href="https://www.linkedin.com/in/mallikarjun-t-r-14aaa423a/" target="_blank"
+        style="color: #4fa3ff; text-decoration: none; font-weight: bold;">
+        Mallikarjun
+      </a>
+      with ❤️ using SheetJS
+
+      <div class="social-bar">
+        <a href="https://github.com/Mallikarjuntr" target="_blank" title="GitHub">
+          <img src="./github.png" alt="GitHub">
+        </a>
+
+        <a href="https://www.linkedin.com/in/mallikarjun-t-r-14aaa423a/" target="_blank" title="LinkedIn">
+          <img src="./linkedin.png" alt="LinkedIn">
+        </a>
+
+        <a href="https://www.instagram.com/malli__virat/" target="_blank" title="Instagram">
+          <img src="./instagram.png" alt="Instagram">
+        </a>
+
+        <a href="https://leetcode.com/u/aUiClv4hsH/" target="_blank" title="LeetCode">
+          <img src="./leetcode.png" alt="LeetCode">
+        </a>
+
+        <a href="https://mallikarjuntr.netlify.app/" target="_blank" style="margin-bottom: 5px !important;"
+          title="Portfolio">
+          <img src="portfolio.png" alt="Portfolio">
+        </a>
+      </div>
+
+    </footer>
+
+
+  </div>
+
+  <script>
+    document.getElementById("year").innerText = new Date().getFullYear();
+
+    const dropzone = document.getElementById("dropzone");
+    const filePicker = document.getElementById("filePicker");
+    const sheetTabs = document.getElementById("sheetTabs");
+    const output = document.getElementById("output");
+    const loader = document.querySelector(".loader");
+
+    let workbook;
+
+    dropzone.onclick = () => filePicker.click();
+    filePicker.onchange = (e) => e.target.files[0] && processFile(e.target.files[0]);
+
+    async function processFile(file) {
+      dropzone.innerText = "⏳ Loading your file...";
+      dropzone.classList.add("loading");
+      loader.classList.add("active");
+      sheetTabs.innerHTML = "";
+      output.innerHTML = "";
+
+      const data = await file.arrayBuffer();
+      workbook = XLSX.read(data, { type: "array", cellDates: true });
+
+      dropzone.innerText = `✅ ${file.name} loaded successfully!`;
+      dropzone.classList.remove("loading");
+      loader.classList.remove("active");
+
+      displaySheetTabs();
+      showSheet(workbook.SheetNames[0]);
+    }
+
+    function displaySheetTabs() {
+      sheetTabs.innerHTML = "";
+      workbook.SheetNames.forEach((name) => {
+        const tab = document.createElement("div");
+        tab.className = "tab";
+        tab.innerText = name;
+        tab.onclick = () => showSheet(name);
+        sheetTabs.appendChild(tab);
+      });
+    }
+
+    function showSheet(name) {
+      loader.classList.add("active");
+      output.style.opacity = "0";
+
+      setTimeout(() => {
+        document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+        [...sheetTabs.children].find(t => t.innerText === name)?.classList.add("active");
+
+        const sheet = workbook.Sheets[name];
+
+        const json = XLSX.utils.sheet_to_json(sheet, { header: 1, blankrows: false });
+
+        //------------------------------------------------------------------
+        // ⭐ SEARCH SYSTEM (ADDED)
+        //------------------------------------------------------------------
+        let filteredJson = json;
+        const searchBox = document.getElementById("searchBox");
+        const resultCount = document.getElementById("resultCount");
+
+        searchBox.value = "";
+        resultCount.innerText = filteredJson?.length ? `Total: ${filteredJson.length - 1}` : "Total:0";
+
+        searchBox.oninput = () => {
+          const q = searchBox.value.trim().toLowerCase();
+          filteredJson = q
+            ? json.filter(row =>
+              row.some(cell =>
+                String(cell ?? "").toLowerCase().includes(q)
+              )
+            )
+            : json;
+
+          resultCount.innerText = `Total: ${filteredJson.length}`;
+          updateVirtual();
+        };
+        //------------------------------------------------------------------
+
+        const ROW_HEIGHT = 36;
+        let totalRows = filteredJson.length;
+
+        output.innerHTML = `
+          <div id="vtable-container" style="position: relative; overflow: auto; height: calc(100vh - 200px);">
+            <div id="vtable-spacer" style="height:${totalRows * ROW_HEIGHT}px;"></div>
+            <table id="vtable" style="position:absolute; top:0; left:0; width:max-content;"></table>
+          </div>
+        `;
+
+        const container = document.getElementById("vtable-container");
+        const table = document.getElementById("vtable");
+        const spacer = document.getElementById("vtable-spacer");
+
+        function renderVisibleRows() {
+          const scrollTop = container.scrollTop;
+          const viewportHeight = container.clientHeight;
+
+          const start = Math.max(0, Math.floor(scrollTop / ROW_HEIGHT) - 40);
+          const end = Math.min(totalRows, Math.ceil((scrollTop + viewportHeight) / ROW_HEIGHT) + 40);
+
+          const visibleRows = filteredJson.slice(start, end);
+
+          let html = "";
+          visibleRows.forEach((row, i) => {
+            const isHeader = (start + i === 0);
+            html += "<tr>";
+            row.forEach(cell => {
+              html += isHeader ? `<th>${cell ?? ""}</th>` : `<td>${cell ?? ""}</td>`;
+            });
+            html += "</tr>";
+          });
+
+          table.style.transform = `translateY(${start * ROW_HEIGHT}px)`;
+          table.innerHTML = html;
+        }
+
+        function updateVirtual() {
+          totalRows = filteredJson.length;
+          spacer.style.height = (totalRows * ROW_HEIGHT) + "px";
+          renderVisibleRows();
+        }
+
+        container.addEventListener("scroll", renderVisibleRows);
+        renderVisibleRows();
+
+        requestAnimationFrame(() => {
+          output.style.transition = "opacity 0.3s ease";
+          output.style.opacity = "1";
+          loader.classList.remove("active");
+        });
+
+      }, 150);
+    }
+
+
+    document.getElementById("downloadCSV").onclick = () => {
+      if (!workbook) return alert("Load an Excel file first!");
+
+      const activeTab = document.querySelector(".tab.active")?.innerText;
+      if (!activeTab) return alert("No active sheet!");
+
+      const sheet = workbook.Sheets[activeTab];
+      const csv = XLSX.utils.sheet_to_csv(sheet);
+
+      // FIXED - template literal
+      downloadFile(csv, `${activeTab}.csv`, "text/csv");
+    };
+
+    document.getElementById("downloadJSON").onclick = () => {
+      if (!workbook) return alert("Load an Excel file first!");
+
+      const activeTab = document.querySelector(".tab.active")?.innerText;
+      if (!activeTab) return alert("No active sheet!");
+
+      const sheet = workbook.Sheets[activeTab];
+      const json = XLSX.utils.sheet_to_json(sheet, { defval: "" });
+
+      // FIXED - template literal
+      downloadFile(JSON.stringify(json, null, 2), `${activeTab}.json`, "application/json");
+    };
+
+    function downloadFile(data, filename, type) {
+      const blob = new Blob([data], { type });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+
+  </script>
+
+</body>
+
+</html>
